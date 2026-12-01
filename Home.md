@@ -61,20 +61,20 @@ Essa organização permite aproveitar os recursos de concorrência oferecidos pe
 
 ### 5.1. Integrante 1 — CLI, flags e resolução de DNS
 
-Essa etapa da implementação consiste na interface entre o usuário e o programa. O usuário deve fornecer ao programa junto com a chamada pelo terminal os ips para os quais a aplicação deve ser executada. 
+Essa etapa da implementação consiste em desenvolver a interface entre o usuário e o programa. Por meio da chamada pelo terminal, o usuário deve fornecer os IPs ou domínios para os quais a aplicação deverá ser executada.
 
-É possível que o usuário forneça as seguintes flags com parâmetros:
+Além dos alvos, o usuário poderá fornecer as seguintes flags com seus respectivos parâmetros:
 
-* `[-f arquivo.txt] : Executa o programa com uma série de ips ou domínios listados linha a linha no arquivo de texto que deve estar localizado na pasta principal em que o programa é executado.`
-* `[-t int] : Define o tempo de timeout dos pacotes enviados em milissegundos (o padrão é 4000 milissegundos)`
-* `[-i int] : Define o intervalo de tempo entre o envio de pacotes em milissegundos (o padrão é 1000 milissegundos`
-* `[-c int] : Define a quantidade de pacotes que serão enviados para cada ip (o padrão é 4 pacotes)`
+- `[-f arquivo.txt]`: Executa o programa com uma lista de IPs ou domínios, informados linha a linha em um arquivo de texto localizado no diretório principal a partir do qual o programa é executado.
+- `[-t int]`: Define o tempo de timeout dos pacotes enviados, em milissegundos (padrão de 4000 milissegundos).
+- `[-i int]`: Define o intervalo de tempo entre o envio dos pacotes, em milissegundos (padrão de 1000 milissegundos).
+- `[-c int]`: Define a quantidade de pacotes que serão enviados para cada IP (padrão de 4 pacotes).
 
-Após a captura de flags, é feita uma validação com os argumentos passados, se são positivos, se estão dentro do limite definido (até 60000 milissegundos para a flag `-i` e até 5000 milissegundos para a flag `-t`), se o arquivo passado é válido e existe, para o caso da flag `-f`.
+Após a captura das flags, é realizada a validação dos argumentos fornecidos, verificando se os valores numéricos são positivos e respeitam os limites estabelecidos (até 60000 milissegundos para a flag `-i` e até 5000 milissegundos para a flag `-t`). No caso da flag `-f`, também é verificado se o arquivo informado é válido e existe.
 
-Depois da validação das flags, os alvos que são domínios são resolvidos por meio da função `net.LooupIp`, da biblioteca `net`, que busca o host do respectivo domínio tanto para Ipv4 quanto para Ipv6.
+Após a validação das flags, os alvos informados como domínios são resolvidos por meio da função `net.LookupIP`, da biblioteca padrão `net` do Go. Essa função realiza a consulta DNS para obter os endereços IP associados ao domínio, contemplando tanto IPv4 quanto IPv6.
 
-Finalmente, após esse processo a aplicação utiliza a função de engine para realizar o ping de todos os alvos determinados pelo usuário da aplicação.
+Por fim, após a conclusão desse processo, a aplicação utiliza a função da engine responsável pela execução do ping para realizar os testes com todos os alvos determinados pelo usuário.
 
 ### 5.2. Integrante 2 — Core do ICMP
 
