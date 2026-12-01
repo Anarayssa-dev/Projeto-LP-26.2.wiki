@@ -151,7 +151,12 @@ Na pasta principal do projeto, execute:
 go run .
 ```
 
-*Os parâmetros e as opções disponíveis devem ser documentados aqui conforme a implementação final da CLI.*
+Além dos IPs e domínios alvos, o usuário pode alterar as seguintes flags:
+
+- `[-f arquivo.txt]`: Fornece um arquivo com alvos a serem testados
+- `[-t int]`: Define o tempo de timeout dos pacotes enviados, em milissegundos.
+- `[-i int]`: Define o intervalo de tempo entre o envio dos pacotes, em milissegundos.
+- `[-c int]`: Define a quantidade de pacotes que serão enviados para cada IP.
 
 ### 8.4. Execução dos testes
 
