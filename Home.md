@@ -61,7 +61,20 @@ Essa organização permite aproveitar os recursos de concorrência oferecidos pe
 
 ### 5.1. Integrante 1 — CLI, flags e resolução de DNS
 
-*Espaço reservado para descrição da implementação.*
+Essa etapa da implementação consiste na interface entre o usuário e o programa. O usuário deve fornecer ao programa junto com a chamada pelo terminal os ips para os quais a aplicação deve ser executada. 
+
+É possível que o usuário forneça as seguintes flags com parâmetros:
+
+* `[-f arquivo.txt] : Executa o programa com uma série de ips ou domínios listados linha a linha no arquivo de texto que deve estar localizado na pasta principal em que o programa é executado.`
+* `[-t int] : Define o tempo de timeout dos pacotes enviados em milissegundos (o padrão é 4000 milissegundos)`
+* `[-i int] : Define o intervalo de tempo entre o envio de pacotes em milissegundos (o padrão é 1000 milissegundos`
+* `[-c int] : Define a quantidade de pacotes que serão enviados para cada ip (o padrão é 4 pacotes)`
+
+Após a captura de flags, é feita uma validação com os argumentos passados, se são positivos, se estão dentro do limite definido (até 60000 milissegundos para a flag `-i` e até 5000 milissegundos para a flag `-t`), se o arquivo passado é válido e existe, para o caso da flag `-f`.
+
+Depois da validação das flags, os alvos que são domínios são resolvidos por meio da função `net.LooupIp`, da biblioteca `net`, que busca o host do respectivo domínio tanto para Ipv4 quanto para Ipv6.
+
+Finalmente, após esse processo a aplicação utiliza a função de engine para realizar o ping de todos os alvos determinados pelo usuário da aplicação.
 
 ### 5.2. Integrante 2 — Core do ICMP
 
