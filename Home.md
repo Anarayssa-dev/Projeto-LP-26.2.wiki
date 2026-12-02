@@ -85,7 +85,19 @@ Espaço reservado para descrição da implementação.
 
 ### 5.3. Integrante 3 — Gerenciamento dos sockets
 
-Espaço reservado para descrição da implementação.
+Nessa parte do projeto, a implementação tem como objetivo desenvolver um ponto de conexão para comunicação entre as redes, concentrando as funções: 
+1. Implementar a abertura de socket ICMP não-privilegiado via "udp" para endereços ipv4 e ipv6 e  validar a abertura de socket sem permissão de sudo. 
+2. Criar o fluxo de envio e recepção de pacotes ICMP para um único host, implementando medição precisa de latência (RTT) e cancelamento não-bloqueante via contexto com timeout.
+3. Implementar o paralelismo real do projeto disparando goroutines simultâneas por host e centralizando os resultados em tempo real através de um canal sem ocorrência de Data Races.
+
+O primeiro passo foi estabelecer um ponto de conexão que viabilizar-se enviar pacotes ICMP do tipo `Echo Resquest` sem a necessidade de privilégio do administrador, ou seja, que rodasse cada requisição de multi-ping sem o comando `sudo` em ambientes linux, além de não precisar estabelecer uma conexão persistente na camada de transporte, via "udp", com o _serviço de sem conexão e sem confirmação_.
+
+No código implementado em `./pkg/icmp/udp4.go`, a função `SocketICMP4(addr string)` recebe como parâmetro um endereço host para abrir o socket, ele funcionará como papel de um "servidor" local, o enderenço enviado é "0.0.0.0" . O pacote `"golang.org/x/net/icmp"` é externo, em [pkg icmp](https://pkg.go.dev/golang.org/x/net/icmp), armazenamos em `xicmp` para que ao chamar uma função dentro desse pacote não crie ambiguidades com o pacote interno `icmp `implementado pela equipe. 
+
+Ao estabelecer uma conexão sem-persistência, na função `PingSingleHost` prepara a mensagem para envio, `Echo Resquest`, utilizando as funções do pacote interno do projeto. Quando a mensagem retorna, tipo `Echo Reply`, a funcção faz um parsing e retorna o resultado do ping com a struct de `Target`, `RTT`, `Success: true`, `Timestamp`. O arquivo principal estar em `./pkg/engine/engine.go`.
+
+Com as funções de socket e ping implementadas, o fluxo para desenvolver o multi-ping se concentra em montar a goroutines que armazenam em channels e não tenha a concorrência de data races. Para o multi-ping, um arquivo separado foi implementado em `pkg/engine/multiping.go`. 
+
 
 ### 5.4. Integrante 4 — Simulação, testes e encerramento seguro
 
@@ -124,8 +136,15 @@ Os comandos utilizados para executar os testes estão apresentados na seção 6.
 ### 6.2. Preparação no Linux
 
 Para utilizar sockets ICMP sem privilégios administrativos, é necessário configurar a permissão do grupo ping no sistema.
-
-O comando exato utilizado pela equipe deve ser inserido aqui.
+- Para liberar o grupo para usar sem o root:
+```bash
+sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"
+sysctl net.ipv4.ping_group_range
+```
+- Teste com o comando:
+```bash 
+go run -race ./pkg/cli 127.0.0.1 8.8.8.8
+```
 
 ### 6.3. Execução
 
