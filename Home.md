@@ -79,9 +79,29 @@ Após a validação das flags, os alvos informados como domínios são resolvido
 
 Por fim, após a conclusão desse processo, a aplicação utiliza a função da engine responsável pela execução do ping para realizar os testes com todos os alvos determinados pelo usuário.
 
-### 5.2. Integrante 2 — Core do ICMP
+### 5.2. Integrante 2 — Core do ICMP (`pkg/icmp`)
 
-Espaço reservado para descrição da implementação.
+Responsável por toda a camada de rede em baixo nível do projeto, implementando manualmente a construção, serialização, validação e transmissão de datagramas **ICMPv4** (*Internet Control Message Protocol*). Em vez de encapsular o utilitário nativo do sistema operacional por meio de chamadas de processo (`os/exec`), o módulo constrói os pacotes diretamente em memória e utiliza sockets da pilha de rede do kernel, garantindo controle total sobre cabeçalhos, identificadores, números de sequência e tempo de resposta.
+
+A implementação foi dividida em três responsabilidades principais:
+
+#### 1. Modelagem do Protocolo e Cálculo de Checksum (`pkg/icmp/icmp.go`)
+* **Estrutura Binária do Cabeçalho:** Define as constantes de controle do protocolo (`EchoRequest = 8` para requisição e `EchoReply = 0` para resposta) e a estrutura do pacote ICMP contendo os campos obrigatórios de 8 bytes: `Type` (1 byte), `Code` (1 byte), `Checksum` (2 bytes), `ID` (2 bytes) e `Sequence` (2 bytes), seguidos pelo campo variável de dados (`Payload`).
+* **Algoritmo de Checksum (RFC 1071):** Implementa o cálculo de verificação de integridade de 16 bits em complemento de 1. O algoritmo percorre o pacote somando palavras de 16 bits em ordem de rede (*Big Endian*), trata corretamente payloads com quantidade ímpar de bytes (adicionando preenchimento nulo à direita durante o cálculo), dobra os bits de *carry* excedentes de volta aos 16 bits inferiores e aplica a inversão bit a bit (`^uint16(sum)`), assegurando que qualquer alteração nos dados em trânsito seja detectada.
+
+#### 2. Serialização e Validação de Respostas (`pkg/icmp/echo.go`)
+* **Serialização (`Marshal`):** Converte a estrutura em Go para um *slice* de bytes pronto para transmissão na rede utilizando codificação `binary.BigEndian`. Durante o processo, o campo `Checksum` é inicialmente zerado, o pacote completo é montado e o valor calculado é gravado nos bytes de índice `2` e `3` do cabeçalho.
+* **Parsing e Verificação (`ParseMessage`):** Interpreta os bytes brutos recebidos pela interface de rede após o envio de um *Echo Request*. A função executa uma cadeia de validações antes de aceitar o pacote como válido:
+  1. Verifica se o buffer recebido possui pelo menos o tamanho mínimo de 8 bytes do cabeçalho ICMP;
+  2. Confirma se o campo `Type` corresponde a um `EchoReply` (`0`), descartando mensagens de controle de outro tipo (como *Destination Unreachable* ou *Time Exceeded*);
+  3. Recalcula o *checksum* sobre a mensagem recebida para garantir que o pacote não sofreu corrupção durante o transporte.
+
+#### 3. Gerenciamento de Socket ICMP Não-Privilegiado (`pkg/icmp/udp4.go`)
+* **Sockets `udp4` em Espaço de Usuário:** Encapsula a abertura e a configuração da conexão de rede por meio de `icmp.ListenPacket("udp4", "0.0.0.0")`. No Linux, essa abordagem utiliza sockets datagrama ICMP gerenciados pelo kernel (`net.ipv4.ping_group_range`), permitindo que usuários comuns executem a ferramenta sem necessidade de permissões de `root` ou configuração prévia de *capabilities* (`CAP_NET_RAW`), ao mesmo tempo em que isola o tráfego de cada instância.
+* **Resolução de Destino:** Fornece a camada de abstração para conectar os pacotes ICMP aos endereços IPv4 validados pelo motor de execução, retornando erros descritivos caso o destino seja inválido ou inacessível.
+
+#### 4. Cobertura de Testes Unitários (`pkg/icmp/icmp_test.go`, `packet_test.go`, `udp4_test.go`)
+* Suíte composta por **10 testes unitários** que validam o ciclo completo de vida do pacote (*round-trip* entre `Marshal` e `ParseMessage`), verificam o cálculo de *checksum* com payloads de comprimento par e ímpar, testam a rejeição de buffers truncados, tipos inválidos e *checksums* adulterados, além de validar a abertura de sockets `udp4` e o tratamento de falhas de endereço.
 
 ### 5.3. Integrante 3 — Gerenciamento dos sockets
 
