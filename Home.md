@@ -18,7 +18,298 @@ O projeto busca oferecer uma alternativa prática para o monitoramento de hosts,
 - Garantir o encerramento seguro da aplicação.
 - Aplicar testes unitários para validar os principais módulos.
 
-## 3. Por que a linguagem Go?
+## 3. Linguagem Go
+
+### Histórico da linguagem
+
+Go, também chamada de Golang, foi criada pela Google por Robert Griesemer, Rob Pike e Ken Thompson. O desenvolvimento começou em 2007, e a linguagem foi anunciada publicamente em novembro de 2009.
+
+O projeto surgiu da necessidade de criar uma linguagem moderna para desenvolvimento de sistemas e serviços em larga escala. Entre os objetivos estavam:
+
+- Reduzir a complexidade das linguagens tradicionais.
+- Compilar rapidamente.
+- Facilitar a concorrência.
+- Produzir executáveis eficientes.
+- Oferecer uma sintaxe simples e consistente.
+- Ter coleta automática de lixo.
+- Possuir tipagem estática.
+
+A primeira versão estável, Go 1, foi lançada em 2012. Desde então, a linguagem passou a ser utilizada no desenvolvimento de ferramentas, serviços de rede, sistemas distribuídos, infraestrutura em nuvem e software concorrente.
+
+Neste projeto, estamos utilizando a versão Go 1.27.3.
+
+
+### Premissas da linguagem
+
+#### Simplicidade
+
+Go utiliza uma sintaxe compacta e evita recursos considerados desnecessariamente complexos. Por exemplo, não possui sobrecarga de funções, herança de classes ou exceções no sentido utilizado por muitas outras linguagens.
+
+
+#### Concorrência
+
+Go permite executar várias operações simultaneamente por meio de goroutines e canais. Uma goroutine é uma função executada de forma concorrente. O projeto utiliza uma goroutine para cada ping.
+
+#### Segurança e eficiência
+
+Go possui tipagem estática e coleta automática de memória. Essas características ajudam a detectar muitos erros durante a compilação e, ao mesmo tempo, reduzem a necessidade de gerenciar diretamente a memória.
+
+A compilação gera um programa nativo, adequado para ferramentas de terminal e aplicativos de rede.
+
+#### Portabilidade
+
+Os programas Go podem ser compilados para diferentes sistemas operacionais e arquiteturas. No projeto, isso permite o desenvolvimento de uma ferramenta de linha de comando para ambientes Linux e redes IPv4.
+
+#### Tratamento explícito de erros
+
+Go normalmente representa erros por meio de valores retornados em vez de exceções.
+
+```go
+pacote, erro := icmp.MarshalEchoRequest(id, seq, []byte("ping"))
+
+if erro != nil {
+    return PingResult{
+        Target:    target.String(),
+        Success:   false,
+        Timestamp: time.Now(),
+        Error: fmt.Errorf(
+            "erro ao enviar o pacote Echo Request: %w",
+            erro,
+        ),
+    }
+}
+```
+
+### Usuário característico
+
+Go é especialmente adequado para:
+
+- Desenvolvedores de ferramentas de infraestrutura.
+- Administradores de redes.
+- Desenvolvedores de sistemas distribuídos.
+- Desenvolvedores de APIs e serviços web.
+- Engenheiros que trabalham com concorrência e paralelismo.
+- Programadores que precisam criar CLIs simples e portáveis.
+- Equipes que produzem ferramentas distribuídas para sistemas operacionais diferentes.
+
+No contexto deste projeto, o usuário característico é o administrador ou desenvolvedor de redes que precisa testar a conectividade de vários equipamentos ou servidores ao mesmo tempo.
+
+### Domínio de aplicação
+
+Go é aplicado principalmente em:
+
+- Sistemas de rede.
+- Ferramentas de linha de comando.
+- Serviços de infraestrutura.
+- Servidores web.
+- Aplicações concorrentes.
+- Microsserviços.
+- Programas distribuídos.
+- Sistemas de monitoramento.
+- Ferramentas DevOps.
+
+A aplicação deste projeto pertence ao domínio de **sistemas de rede e ferramentas CLI**. Ela resolve nomes DNS, envia pacotes ICMP, mede o tempo de resposta e calcula estatísticas de perda de pacotes.
+
+### Controladores da linguagem
+
+#### Tipos de dados
+
+Go é uma linguagem estaticamente tipada. Os principais tipos utilizados no projeto são:
+
+| Tipo | Exemplo | Uso |
+|---|---|---|
+| `int` | `times int` | Contadores e quantidades |
+| `string` | `Target string` | Textos e endereços |
+| `bool` | `Success bool` | Sucesso ou falha |
+| `[]byte` | `[]byte("ping")` | Dados binários |
+| `time.Duration` | `RTT time.Duration` | Períodos de tempo |
+| `time.Time` | `Timestamp time.Time` | Marcação temporal |
+| `error` | `Error error` | Representação de falhas |
+| `net.IP` | `target net.IP` | Endereços IP |
+| `[]net.IP` | `targets []net.IP` | Lista de endereços IP |
+| `map[string][]net.IP` | `ips map[string][]net.IP` | Associação entre nomes e IPs |
+| `chan PingResult` | `resultsChan chan PingResult` | Comunicação concorrente |
+
+Exemplo de struct:
+
+```go
+type HostStats struct {
+    IP      string
+    History []PingResult
+}
+```
+
+Exemplo de constante:
+
+```go
+const (
+    colorReset = "\033[0m"
+    colorRed   = "\033[31m"
+    colorGreen = "\033[32m"
+)
+```
+
+### Declarações
+
+#### Declaração de variáveis
+
+Go permite declarar uma variável explicitamente:
+
+```go
+var wg sync.WaitGroup
+var hosts []string
+```
+
+Também permite inferir o tipo por meio da atribuição curta:
+
+```go
+delay := time.Duration(programFlags.i) * time.Millisecond
+times := programFlags.c
+timeout := time.Duration(programFlags.t) * time.Millisecond
+```
+
+O operador `:=` declara e inicializa uma variável simultaneamente.
+
+### Declarações de tipos
+
+As structs podem ser declaradas com `type`:
+
+```go
+type Flags struct {
+    c int
+    t int
+    i int
+    f string
+}
+```
+
+#### Declaração de funções
+
+Uma função em Go possui nome, parâmetros, tipos dos parâmetros e tipos de retorno:
+
+```go
+func PingSingleHost(
+    ctx context.Context,
+    target net.IP,
+    seq int,
+    timeout time.Duration,
+) PingResult
+```
+
+O nome da função é `PingSingleHost`, os parâmetros estão definidos entre parênteses e o retorno é `PingResult`.
+
+#### Múltiplos resultados
+
+Go permite que uma função retorne mais de um valor:
+
+```go
+ips, err := ResolveTargets(hosts)
+```
+
+No projeto, essa função retorna um mapa e um possível erro:
+
+```go
+func ResolveTargets(hosts []string) (
+    map[string][]net.IP,
+    error,
+)
+```
+
+### Comandos e estruturas de controle
+
+#### Condicional `if`
+
+O comando `if` executa um bloco quando uma condição é verdadeira:
+
+```go
+if ctx.Err() != nil {
+    break
+}
+```
+
+Exemplo com erro:
+
+```go
+pacote, erro := icmp.MarshalEchoRequest(id, seq, []byte("ping"))
+
+if erro != nil {
+    return PingResult{
+        Target:  target.String(),
+        Success: false,
+        Error:   erro,
+    }
+}
+```
+
+#### Repetição `for`
+
+Go utiliza `for` para todas as formas de repetição.
+
+Contagem tradicional:
+
+```go
+for i := 0; i < times; i++ {
+    // Executa os pings
+}
+```
+
+Percorrendo uma lista:
+
+```go
+for _, target := range targets {
+    // Executa uma operação para cada IP
+}
+```
+
+Repetição indefinida:
+
+```go
+for {
+    dadosReply, _, erro := conCliente.ReadFrom(buffer)
+
+    if erro != nil {
+        break
+    }
+}
+```
+
+#### Comando `switch`
+
+O comando `switch` permite selecionar entre diferentes caminhos:
+
+```go
+switch res.Success {
+case true:
+    fmt.Println("Sucesso")
+case false:
+    fmt.Println("Falha")
+}
+```
+
+#### Comando `defer`
+
+`defer` agenda uma execução para o encerramento da função atual:
+
+```go
+defer wg.Done()
+```
+
+Nesse caso, o contador da espera será decrementado independentemente de como o bloco da goroutine for encerrado.
+
+Exemplo com fechamento de recursos:
+
+```go
+conCliente, erro := icmp.SocketICMP4("0.0.0.0")
+
+if erro != nil {
+    return PingResult{}
+}
+
+defer conCliente.Close()
+```
+
+
+## 4. Por que a linguagem Go?
 
 A linguagem Go foi escolhida por apresentar características adequadas ao desenvolvimento de ferramentas de rede e aplicações concorrentes.
 
@@ -31,7 +322,7 @@ Entre seus principais benefícios estão:
 
 Essas características tornam Go uma escolha adequada para o desenvolvimento do MultiPing, especialmente pela necessidade de realizar diversas operações de rede simultaneamente.
 
-## 4. Arquitetura e funcionamento do sistema
+## 5. Arquitetura e funcionamento do sistema
 
 O sistema é dividido em módulos com responsabilidades específicas, facilitando a organização, manutenção e integração do código.
 
@@ -45,7 +336,7 @@ De maneira geral, o funcionamento ocorre nas seguintes etapas:
 - Consolidação das métricas: os resultados são utilizados para gerar informações sobre a execução.
 - Encerramento: a aplicação finaliza suas operações de maneira coordenada e apresenta o relatório final.
 
-### 4.1. Paralelismo e concorrência
+### 5.1. Paralelismo e concorrência
 
 A concorrência é um dos principais elementos do projeto. Ela permite que diferentes hosts sejam consultados simultaneamente, sem que a aplicação precise aguardar a conclusão de cada operação individualmente.
 
@@ -57,9 +348,9 @@ Para isso, são utilizados:
 
 Essa organização permite aproveitar os recursos de concorrência oferecidos pela linguagem Go.
 
-## 5. Desenvolvimento e implementação por integrante
+## 6. Desenvolvimento e implementação por integrante
 
-### 5.1. Integrante 1 — CLI, flags e resolução de DNS
+### 6.1. Integrante 1 — CLI, flags e resolução de DNS
 
 Essa etapa da implementação consiste em desenvolver a interface entre o usuário e o programa. Por meio da chamada pelo terminal, o usuário deve fornecer os IPs ou domínios para os quais a aplicação deverá ser executada.
 
@@ -79,7 +370,7 @@ Após a validação das flags, os alvos informados como domínios são resolvido
 
 Por fim, após a conclusão desse processo, a aplicação utiliza a função da engine responsável pela execução do ping para realizar os testes com todos os alvos determinados pelo usuário.
 
-### 5.2. Integrante 2 — Core do ICMP (`pkg/icmp`)
+### 6.2. Integrante 2 — Core do ICMP (`pkg/icmp`)
 
 Responsável por toda a camada de rede em baixo nível do projeto, implementando manualmente a construção, serialização, validação e transmissão de datagramas **ICMPv4** (*Internet Control Message Protocol*). Em vez de encapsular o utilitário nativo do sistema operacional por meio de chamadas de processo (`os/exec`), o módulo constrói os pacotes diretamente em memória e utiliza sockets da pilha de rede do kernel, garantindo controle total sobre cabeçalhos, identificadores, números de sequência e tempo de resposta.
 
@@ -103,7 +394,7 @@ A implementação foi dividida em três responsabilidades principais:
 #### 4. Cobertura de Testes Unitários (`pkg/icmp/icmp_test.go`, `packet_test.go`, `udp4_test.go`)
 * Suíte composta por **10 testes unitários** que validam o ciclo completo de vida do pacote (*round-trip* entre `Marshal` e `ParseMessage`), verificam o cálculo de *checksum* com payloads de comprimento par e ímpar, testam a rejeição de buffers truncados, tipos inválidos e *checksums* adulterados, além de validar a abertura de sockets `udp4` e o tratamento de falhas de endereço.
 
-### 5.3. Integrante 3 — Gerenciamento dos sockets
+### 6.3. Integrante 3 — Gerenciamento dos sockets
 
 Nessa parte do projeto, a implementação tem como objetivo desenvolver um ponto de conexão para comunicação entre as redes, concentrando as funções: 
 1. Implementar a abertura de socket ICMP não-privilegiado via "udp" para endereços ipv4 e ipv6 e  validar a abertura de socket sem permissão de sudo. 
@@ -119,7 +410,7 @@ Ao estabelecer uma conexão sem-persistência, na função `PingSingleHost` prep
 Com as funções de socket e ping implementadas, o fluxo para desenvolver o multi-ping se concentra em montar a goroutines que armazenam em channels e não tenha a concorrência de data races. Para o multi-ping, um arquivo separado foi implementado em `pkg/engine/multiping.go`. 
 
 
-### 5.4. Integrante 4 — Simulação, testes e encerramento seguro
+### 6.4. Integrante 4 — Simulação, testes e encerramento seguro
 
 Esta etapa envolveu a criação de testes unitários para verificar o funcionamento dos módulos de ICMP e resolução de DNS.
 
@@ -145,15 +436,15 @@ A validação da implementação envolve a execução dos testes unitários e do
 
 Os comandos utilizados para executar os testes estão apresentados na seção 6.4.
 
-## 6. Como executar o projeto
+## 7. Como executar o projeto
 
-### 6.1. Requisitos
+### 7.1. Requisitos
 
 - Go instalado e configurado.
 - Sistema operacional compatível com a implementação de sockets utilizada.
 - Conexão de rede para realizar consultas a hosts externos.
 
-### 6.2. Preparação no Linux
+### 7.2. Preparação no Linux
 
 Para utilizar sockets ICMP sem privilégios administrativos, é necessário configurar a permissão do grupo ping no sistema.
 - Para liberar o grupo para usar sem o root:
@@ -166,7 +457,7 @@ sysctl net.ipv4.ping_group_range
 go run -race ./pkg/cli 127.0.0.1 8.8.8.8
 ```
 
-### 6.3. Execução
+### 7.3. Execução
 
 Na pasta principal do projeto, execute:
 
@@ -184,7 +475,7 @@ Além dos IPs e domínios alvos, o usuário pode alterar as seguintes flags:
 
 [-c int]: Define a quantidade de pacotes que serão enviados para cada IP.
 
-### 6.4. Execução dos testes
+### 7.4. Execução dos testes
 
 Para executar os testes unitários:
 
@@ -198,7 +489,7 @@ Para executar os testes com o detector de condições de corrida:
 go test -race ./...
 ```
 
-## 7. Conclusão
+## 8. Conclusão
 
 O desenvolvimento do MultiPing permite aplicar conceitos importantes de programação concorrente, comunicação em rede, resolução de DNS e gerenciamento de recursos do sistema operacional.
 
